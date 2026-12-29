@@ -58,6 +58,7 @@ body{{font-family:sans-serif;max-width:860px;margin:2em auto;padding:0 1em;line-
 .src{{color:#e47911;font-size:.85em}} .tags{{color:#555;font-size:.85em}} .date{{color:#888;font-size:.8em}}
 li{{margin-bottom:.8em}}</style></head><body>
 <h1>AWSアップデートまとめ</h1><p>更新: {now} / {len(uniq)}件</p><ul>{rows}</ul></body></html>"""
+    (ROOT / "site").mkdir(parents=True, exist_ok=True)
     (ROOT / "site" / "index.html").write_text(page)
     (ROOT / "site" / "items.json").write_text(json.dumps(uniq, ensure_ascii=False, indent=1))
     print(f"generated site/index.html ({len(uniq)} items)")
