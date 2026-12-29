@@ -1,0 +1,22 @@
+name: daily-digest
+on:
+  schedule:
+    - cron: "30 22 * * *"   # UTC 22:30 = JST 翌07:30
+  workflow_dispatch: {}      # 手動実行もできる
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python fetch.py
+      # Privateリポジトリの間は、生成ページをArtifactとして保存する
+      # （GitHub Pages公開はPublic化を決めてから切り替える）
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aws-digest-site
+          path: site
+          retention-days: 14
