@@ -79,7 +79,7 @@ def parse(feed):
         title = (entry.findtext("title") or "").strip()
         link = (entry.findtext("link") or "").strip()
         date = (entry.findtext("pubDate") or "").strip()
-        description = re.sub(r"<[^>]+>", " ", entry.findtext("description") or "")
+        description = re.sub(r"<[^>]+>", " ", html.unescape(entry.findtext("description") or ""))
         description = re.sub(r"\s+", " ", description).strip()
         try:
             published = parsedate_to_datetime(date)
@@ -165,6 +165,24 @@ def reason_text(item):
     return " / ".join(labels) + " に関係するため注目"
 
 
+def summary_text(item, limit=340):
+    """公式RSSの説明文から、冒頭の要点をそのまま抜き出す（AI要約ではない）。"""
+    text = item["description"].strip()
+    if not text:
+        return "公式RSSに説明文がありません。詳細は公式リンクで確認してください。"
+    sentences = re.split(r"(?<=[.!?])\s+", text)
+    summary = ""
+    for sentence in sentences:
+        if summary and len(summary) + len(sentence) + 1 > limit:
+            break
+        summary = f"{summary} {sentence}".strip()
+        if len(summary) >= 180:
+            break
+    if len(summary) > limit:
+        summary = summary[:limit].rsplit(" ", 1)[0] + "…"
+    return summary
+
+
 def render_page(top, others, recent_count, total_count, generated_at):
     cards = []
     for rank, item in enumerate(top, 1):
@@ -179,6 +197,7 @@ def render_page(top, others, recent_count, total_count, generated_at):
           <div>
             <div class="chips">{chips}</div>
             <h2><a href="{html.escape(item['link'])}">{html.escape(item['title'])}</a></h2>
+            <p class="summary">{html.escape(summary_text(item))}</p>
             <p class="reason"><strong>注目理由：</strong>{html.escape(reason_text(item))}</p>
             <p class="meta">{html.escape(item['source'])} ・ {item['published']:%Y-%m-%d} ・ score {item['score']}</p>
           </div>
@@ -204,7 +223,7 @@ header h1{{margin:0 0 8px;font-size:clamp(26px,5vw,40px)}} header p{{margin:0;co
 .rank{{width:44px;height:44px;border-radius:50%;background:#ff9900;color:#17212b;display:grid;place-items:center;font-size:22px;font-weight:800}}
 .card h2{{font-size:20px;line-height:1.35;margin:8px 0}} a{{color:#075985;text-decoration:none}} a:hover{{text-decoration:underline}}
 .chips{{display:flex;flex-wrap:wrap;gap:6px}} .chip{{background:#e0f2fe;color:#075985;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700}}
-.reason{{margin:8px 0;color:#334155}} .meta{{margin:0;color:#7c8a99;font-size:13px}}
+.summary{{margin:8px 0;color:#1f2937}} .reason{{margin:8px 0;color:#334155}} .meta{{margin:0;color:#7c8a99;font-size:13px}}
 details{{background:white;border:1px solid #e2e8f0;border-radius:16px;padding:18px 20px}} summary{{cursor:pointer;font-weight:800;font-size:18px}}
 details ul{{padding-left:20px}} details li{{margin:10px 0}} details li span{{color:#64748b;font-variant-numeric:tabular-nums}} details small{{color:#94a3b8}}
 @media(max-width:560px){{main{{padding:14px 10px 32px}}header{{padding:20px}}.card{{grid-template-columns:40px 1fr;padding:16px;gap:12px}}.rank{{width:36px;height:36px;font-size:18px}}.card h2{{font-size:18px}}}}
